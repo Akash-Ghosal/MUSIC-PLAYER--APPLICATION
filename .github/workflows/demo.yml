@@ -1,0 +1,50 @@
+
+name: Music Player CI/CD Demo
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+
+jobs:
+  build:
+    name: Compile Java Application
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Compile Java Application
+        run: |
+          mkdir -p out
+          find . -name "*.java" -not -path "./.git/*" -not -path "./out/*" -print0 | xargs -0 javac -d out
+
+  dev-job:
+    name: Development Job
+    needs: build
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    environment: dev
+
+    steps:
+      - name: Development message
+        run: echo "Build successful. Running DEVELOPMENT job."
+
+  prod-job:
+    name: Production Job
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: prod
+
+    steps:
+      - name: Production message
+        run: echo "Build successful. Running PRODUCTION job."
